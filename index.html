@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizZone — Платформа Олимпиад</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4834d4;
+            --secondary: #686de0;
+            --accent: #22a6b3;
+            --bg: #f0f3f7;
+            --text: #2d3436;
+            --grade-5: #2ecc71;
+            --grade-4: #f1c40f;
+            --grade-3: #e67e22;
+            --grade-2: #e74c3c;
+            --grade-1: #c0392b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #f0f3f7 0%, #d1d9e6 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(15px);
+            width: 100%;
+            max-width: 900px;
+            min-height: 650px;
+            border-radius: 30px;
+            box-shadow: 25px 25px 50px #babecc, -20px -20px 50px #ffffff;
+            padding: 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .screen.active { display: flex; flex-direction: column; height: 100%; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: var(--primary); font-size: 2.8rem; margin-bottom: 0.5rem; text-align: center; }
+        p.subtitle { text-align: center; color: #636e72; margin-bottom: 2rem; }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 25px;
+            border-radius: 15px;
+            border: none;
+            background: #f0f3f7;
+            box-shadow: inset 6px 6px 12px #babecc, inset -6px -6px 12px #ffffff;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            outline: none;
+        }
+
+        .btn {
+            padding: 16px 30px;
+            border-radius: 15px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #3c2bb3; transform: scale(1.02); }
+        
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-skip { background: #dfe6e9; color: #636e72; }
+
+        .btn-group { display: flex; gap: 15px; margin-top: auto; padding-top: 20px; }
+
+        .subject-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .subject-card {
+            padding: 30px 15px;
+            border-radius: 20px;
+            background: #f0f3f7;
+            box-shadow: 8px 8px 16px #babecc, -8px -8px 16px #ffffff;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .subject-card:hover { transform: translateY(-5px); background: #fff; }
+        .subject-card h3 { font-size: 1.1rem; margin-top: 10px; }
+
+        .question-text { font-size: 1.3rem; font-weight: 600; margin-bottom: 20px; color: var(--text); }
+        .option {
+            padding: 15px 20px;
+            background: #fff;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            box-shadow: 4px 4px 8px #d1d9e6;
+        }
+        .option.selected { border-color: var(--primary); background: #eeefff; }
+
+        #grade-badge {
+            font-size: 5rem; font-weight: 900; margin: 20px auto; width: 130px; height: 130px;
+            display: flex; align-items: center; justify-content: center; border-radius: 50%; color: white;
+        }
+
+        #text-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content { background: white; padding: 40px; border-radius: 25px; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto; }
+
+        .progress-container { width: 100%; height: 8px; background: #e0e5ec; border-radius: 4px; margin-bottom: 20px; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; border-radius: 4px; transition: 0.4s; }
+    </style>
+</head>
+<body>
+
+<div id="text-modal">
+    <div class="modal-content">
+        <h2 style="color: var(--primary)">Текст: Головной мозг человека</h2>
+        <div id="full-text-content" style="margin: 20px 0; line-height: 1.7;"></div>
+        <button class="btn btn-primary" onclick="toggleModal(false)">Вернуться к тесту</button>
+    </div>
+</div>
+
+<div class="app-container">
+    
+    <div id="screen-reg" class="screen active">
+        <h1>QuizZone</h1>
+        <p class="subtitle">Интеллектуальная онлайн-платформа</p>
+        <div style="max-width: 400px; margin: 0 auto; width: 100%;">
+            <input type="text" id="user-name" placeholder="Введите ваше имя">
+            <button class="btn btn-primary" style="width: 100%" onclick="startApp()">Начать</button>
+        </div>
+    </div>
+
+    <div id="screen-subjects" class="screen">
+        <h1 id="welcome-text">Привет!</h1>
+        <p class="subtitle">Выбери предмет для прохождения олимпиады</p>
+        <div class="subject-grid">
+            <div class="subject-card" onclick="initQuiz('russian')">
+                <div style="font-size: 2.5rem;">📖</div>
+                <h3>Русский язык</h3>
+            </div>
+            <div class="subject-card" onclick="initQuiz('math')">
+                <div style="font-size: 2.5rem;">📐</div>
+                <h3>Математика</h3>
+            </div>
+            <div class="subject-card" onclick="initQuiz('world')">
+                <div style="font-size: 2.5rem;">🌍</div>
+                <h3>Познание мира</h3>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-quiz" class="screen">
+        <div class="progress-container"><div id="progress" class="progress-bar"></div></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <span id="question-number" style="font-weight: 700; color: var(--primary);">Вопрос 1</span>
+            <button id="btn-view-text" class="btn btn-outline" style="padding: 5px 15px; font-size: 0.8rem; display:none" onclick="toggleModal(true)">Текст</button>
+        </div>
+        
+        <div id="quiz-content">
+            <div id="q-text" class="question-text"></div>
+            <div id="q-options" class="options-list"></div>
+            <input type="text" id="q-input" style="display:none;" placeholder="Введите ответ...">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-skip" onclick="nextQuestion()">Пропустить</button>
+            <button class="btn btn-primary" onclick="handleAnswer()">Ответить</button>
+        </div>
+    </div>
+
+    <div id="screen-results" class="screen">
+        <h1>Ваш результат</h1>
+        <div style="text-align: center; margin: 20px 0;">
+            <div id="grade-badge">5</div>
+            <div id="score-text" style="font-size: 1.5rem; font-weight: 700;">20 / 20</div>
+            <p id="result-comment" style="margin-top: 15px; color: #636e72;"></p>
+        </div>
+        <button class="btn btn-primary" onclick="location.reload()">В начало</button>
+    </div>
+
+</div>
+
+<script>
+    const brainText = `Головной мозг — центр нервной системы. Состоит из нейронов и нейроглии. Доли: Лобная (мышление), Теменная (чувства), Височная (слух), Затылочная (зрение). Гипоталамус регулирует голод и температуру.`;
+    document.getElementById('full-text-content').innerText = brainText;
+
+    let userName = "", currentIdx = 0, score = 0, selectedIdx = null, currentSubject = "";
+
+    const questions = {
+        russian: [
+            { q: "Что является основной функцией нейронов?", o: ["Питание", "Передача импульсов", "Защита", "Сон"], a: 1 },
+            { q: "Затылочная доля отвечает за...", o: ["Слух", "Зрение", "Речь", "Вкус"], a: 1 },
+            { q: "Где центр терморегуляции?", o: ["В мозжечке", "В гипоталамусе", "В мосту", "В лобной доле"], a: 1 },
+            { q: "Какая доля отвечает за мышление?", o: ["Теменная", "Височная", "Лобная", "Затылочная"], a: 2 },
+            { q: "Функция продолговатого мозга:", o: ["Дыхание", "Воображение", "Логика", "Зрение"], a: 0 },
+            { q: "Что такое нейроглия?", o: ["Мысли", "Вспомогательные клетки", "Кости", "Кровь"], a: 1 },
+            { q: "Координация движений — это:", o: ["Мозжечок", "Таламус", "Слух", "Зрение"], a: 0 },
+            { q: "Серое вещество — это:", o: ["Волокна", "Тела нейронов", "Жидкость", "Череп"], a: 1 },
+            { q: "Защита мозга:", o: ["Череп и жидкость", "Только кожа", "Только волосы", "Ничего"], a: 0 },
+            { q: "Височная доля:", o: ["Слух", "Зрение", "Движение ног", "Голод"], a: 0 },
+            { q: "Центр чихания:", o: ["Продолговатый мозг", "Кора", "Глаза", "Уши"], a: 0 },
+            { q: "Белое вещество:", o: ["Проводящие пути", "Кора", "Ядра", "Память"], a: 0 },
+            { q: "Рефлексы на свет:", o: ["Средний мозг", "Мост", "Лоб", "Затылок"], a: 0 },
+            { q: "Таламус — это:", o: ["Переключатель", "Двигатель", "Холодильник", "Насос"], a: 0 },
+            { q: "Твердая оболочка мозга:", o: ["Наружная", "Внутренняя", "Средняя", "Кожная"], a: 0 },
+            { q: "Чувствительность кожи:", o: ["Теменная доля", "Височная", "Лоб", "Мозжечок"], a: 0 },
+            { q: "Количество нейронов:", o: ["86 млрд", "1 млн", "100", "500"], a: 0 },
+            { q: "Сознание:", o: ["Кора полушарий", "Спинной мозг", "Желудок", "Сердце"], a: 0 },
+            { q: "Паутинная оболочка:", o: ["Средняя", "Верхняя", "Нижняя", "Ее нет"], a: 0 },
+            { q: "Адаптация к среде:", o: ["Мозг", "Одежда", "Только еда", "Случай"], a: 0 }
+        ],
+        math: [
+            { q: "Что больше: 3/4 или 2/3?", o: ["3/4", "2/3", "Равны"], a: 0 },
+            { q: "4/5 от 100", type: "input", a: "80" },
+            { q: "1/2 + 1/4", o: ["2/6", "3/4", "1/4", "2/4"], a: 1 },
+            { q: "3/8 от 64", type: "input", a: "24" },
+            { q: "0.5 это какая дробь?", o: ["1/2", "1/5", "5/1", "1/10"], a: 0 },
+            { q: "Сравните 5/6 и 11/12", o: ["5/6", "11/12", "Равны"], a: 1 },
+            { q: "1/3 от 90", type: "input", a: "30" },
+            { q: "2/3 * 3", type: "input", a: "2" },
+            { q: "7/10 - 0.3", type: "input", a: "0.4" },
+            { q: "Сколько минут в 1/4 часа?", type: "input", a: "15" },
+            { q: "Сократите 10/20", o: ["1/2", "2/1", "5/5", "0.5"], a: 0 },
+            { q: "1/5 + 0.2", type: "input", a: "0.4" },
+            { q: "3/3 от 50", type: "input", a: "50" },
+            { q: "Что меньше: 1/10 или 1/100?", o: ["1/10", "1/100", "Равны"], a: 1 },
+            { q: "2/7 от 14", type: "input", a: "4" },
+            { q: "1 - 1/3", o: ["2/3", "1/3", "3/1", "0"], a: 0 },
+            { q: "Половина от 0.6", type: "input", a: "0.3" },
+            { q: "10% от 300", type: "input", a: "30" },
+            { q: "5/5 это...", o: ["1", "5", "0", "10"], a: 0 },
+            { q: "1/2 + 1/2", type: "input", a: "1" }
+        ],
+        world: [
+            { q: "С чего начинается любое общение?", o: ["С просьбы", "С приветствия", "С крика", "С молчания"], a: 1 },
+            { q: "Как называют правила поведения в обществе?", o: ["Законы", "Этикет", "Приказы", "Режим"], a: 1 },
+            { q: "Какое слово лишнее в группе 'волшебных' слов?", o: ["Спасибо", "Пожалуйста", "Уйди", "Благодарю"], a: 2 },
+            { q: "Что важно делать во время разговора?", o: ["Перебивать", "Слушать собеседника", "Смотреть в телефон", "Зевать"], a: 1 },
+            { q: "Что такое компромисс?", o: ["Ссора", "Взаимная уступка", "Победа одного", "Отказ говорить"], a: 1 },
+            { q: "Как называется этикет в интернете?", o: ["Веб-закон", "Нетикет", "Смайлик", "Чат-правило"], a: 1 },
+            { q: "Кто должен первым здороваться при входе?", o: ["Кто уже там", "Кто входит", "Никто", "Самый старший"], a: 1 },
+            { q: "Умение сопереживать другому — это:", o: ["Жадность", "Эмпатия", "Гордость", "Смелость"], a: 1 },
+            { q: "Как нужно говорить в общественном месте?", o: ["Громко", "Спокойно и тихо", "Шепотом", "Не говорить вообще"], a: 1 },
+            { q: "Как правильно обращаться к незнакомому взрослому?", o: ["На 'Ты'", "Эй", "На 'Вы'", "По фамилии"], a: 2 },
+            { q: "Что такое тактичность?", o: ["Грубость", "Чувство меры и уважение", "Скорость речи", "Сила голоса"], a: 1 },
+            { q: "Зачем нужны жесты в общении?", o: ["Чтобы махать руками", "Для усиления смысла речи", "Чтобы пугать", "Они не нужны"], a: 1 },
+            { q: "Если вы случайно толкнули человека, нужно:", o: ["Убежать", "Извиниться", "Толкнуть в ответ", "Промолчать"], a: 1 },
+            { q: "Культура общения — это часть...", o: ["Спорт", "Общей культуры человека", "Математики", "Природы"], a: 1 },
+            { q: "Главный инструмент общения людей — это:", o: ["Письмо", "Речь", "Взгляд", "Жест"], a: 1 }
+        ]
+    };
+
+    function startApp() {
+        userName = document.getElementById('user-name').value;
+        if (!userName) return alert("Введите имя!");
+        document.getElementById('welcome-text').innerText = `Удачи в QuizZone, ${userName}!`;
+        showScreen('screen-subjects');
+    }
+
+    function initQuiz(sub) {
+        currentSubject = sub;
+        currentIdx = 0; score = 0;
+        document.getElementById('btn-view-text').style.display = sub === 'russian' ? 'block' : 'none';
+        showScreen('screen-quiz');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const data = questions[currentSubject][currentIdx];
+        const total = questions[currentSubject].length;
+        document.getElementById('question-number').innerText = `Вопрос ${currentIdx + 1} из ${total}`;
+        document.getElementById('progress').style.width = `${(currentIdx / total) * 100}%`;
+        document.getElementById('q-text').innerText = data.q;
+        
+        const optDiv = document.getElementById('q-options'), inputF = document.getElementById('q-input');
+        optDiv.innerHTML = ""; inputF.style.display = "none"; selectedIdx = null;
+
+        if (data.type === 'input') { inputF.style.display = "block"; inputF.value = ""; }
+        else {
+            data.o.forEach((opt, i) => {
+                const d = document.createElement('div'); d.className = 'option'; d.innerText = opt;
+                d.onclick = () => { document.querySelectorAll('.option').forEach(e => e.classList.remove('selected')); d.classList.add('selected'); selectedIdx = i; };
+                optDiv.appendChild(d);
+            });
+        }
+    }
+
+    function handleAnswer() {
+        const data = questions[currentSubject][currentIdx];
+        let ok = false;
+        if (data.type === 'input') { if (document.getElementById('q-input').value.trim() === data.a) ok = true; }
+        else { if (selectedIdx === data.a) ok = true; }
+        if (ok) score++;
+        currentIdx++;
+        if (currentIdx < questions[currentSubject].length) renderQuestion(); else showResults();
+    }
+
+    function showResults() {
+        showScreen('screen-results');
+        const total = questions[currentSubject].length;
+        const perc = (score / total) * 100;
+        let g = 1, c = "var(--grade-1)";
+        if (perc >= 90) { g = 5; c = "var(--grade-5)"; }
+        else if (perc >= 75) { g = 4; c = "var(--grade-4)"; }
+        else if (perc >= 50) { g = 3; c = "var(--grade-3)"; }
+        else if (perc >= 25) { g = 2; c = "var(--grade-2)"; }
+
+        const badge = document.getElementById('grade-badge');
+        badge.innerText = g; badge.style.backgroundColor = c;
+        document.getElementById('score-text').innerText = `${score} / ${total}`;
+        document.getElementById('result-comment').innerText = `${userName}, твой результат готов!`;
+    }
+
+    function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function toggleModal(s) { document.getElementById('text-modal').style.display = s ? 'flex' : 'none'; }
+</script>
+</body>
+</html>
